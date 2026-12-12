@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUD Usuarios - Supabase</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .caja {
+            background: white;
+            padding: 35px 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+        }
+
+        .caja-crud {
+            max-width: 720px;
+            text-align: left;
+        }
+
+        .encabezado-crud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .encabezado-crud h1 {
+            color: #667eea;
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .encabezado-crud p {
+            color: #555;
+            font-size: 14px;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 22px;
+            text-align: center;
+        }
+
+        .campo {
+            margin-bottom: 16px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 11px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .btn-auto {
+            width: auto;
+            padding: 8px 14px;
+            font-size: 14px;
+        }
+
+        .btn-secundario {
+            background: #78909c;
+        }
+
+        .btn-secundario:hover {
+            background: #607d8b;
+        }
+
+        .btn-editar {
+            background: #f59e0b;
+        }
+
+        .btn-editar:hover {
+            background: #d97706;
+        }
+
+        .btn-borrar {
+            background: #e53935;
+        }
+
+        .btn-borrar:hover {
+            background: #c62828;
+        }
+
+        .form-crud {
+            background: #f8f9ff;
+            padding: 18px;
+            border-radius: 8px;
+            border: 1px solid #e0e5ff;
+            margin-bottom: 20px;
+        }
+
+        .fila-campos {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 560px) {
+            .fila-campos {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .acciones-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        #mensaje, #mensaje-crud {
+            margin-top: 14px;
+            padding: 10px;
+            border-radius: 6px;
+            display: none;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            display: block !important;
+        }
+
+        .exito {
+            background: #e8f5e9;
+            color: #2e7d32;
+            display: block !important;
+        }
+
+        .cargando {
+            background: #e8eaf6;
+            color: #667eea;
+            display: block !important;
+        }
+
+        .barra-tabla {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .barra-tabla h3 {
+            color: #333;
+            font-size: 17px;
+        }
+
+        .tabla-contenedor {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+        }
+
+        th {
+            background: #f1f3ff;
+            color: #333;
+        }
+
+        .celda-acciones {
+            display: flex;
+            gap: 6px;
+        }
+
+        .oculto {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- PANTALLA DE LOGIN (Consulta inicial) -->
+    <div id="pantalla-login" class="caja">
+        <h2>Inicio de Sesión</h2>
+        <div class="campo">
+            <label for="usuario">Usuario:</label>
+            <input type="text" id="usuario" autocomplete="username">
+        </div>
+        <div class="campo">
+            <label for="contrasena">Contraseña:</label>
+            <input type="password" id="contrasena" autocomplete="current-password">
+        </div>
+        <button id="boton-enviar" type="button">Enviar</button>
+        <div id="mensaje"></div>
+    </div>
+
+    <!-- PANTALLA CRUD (Consultar, Insertar, Actualizar y Borrar) -->
+    <div id="pantalla-bienvenida" class="caja caja-crud oculto">
+        <div class="encabezado-crud">
+            <div>
+                <h1>¡Bienvenida! ✅</h1>
+                <p>Gestión CRUD en tabla <strong>usuarios</strong></p>
+            </div>
+            <button type="button" class="btn-auto btn-secundario" onclick="cerrarSesion()">Cerrar sesión</button>
+        </div>
+
+        <!-- Formulario Insertar / Actualizar -->
+        <div class="form-crud">
+            <h3 id="titulo-form" style="margin-bottom: 12px; color: #333;">Insertar nuevo usuario</h3>
+            <input type="hidden" id="crud-id">
+            <div class="fila-campos">
+                <div class="campo" style="margin-bottom: 8px;">
+                    <label for="crud-usuario">Usuario:</label>
+                    <input type="text" id="crud-usuario" placeholder="Ej. ana_maria">
+                </div>
+                <div class="campo" style="margin-bottom: 8px;">
+                    <label for="crud-contrasena">Contraseña:</label>
+                    <input type="text" id="crud-contrasena" placeholder="Ej. 1234">
+                </div>
+            </div>
+            <div class="acciones-form">
+                <button type="button" id="btn-guardar" onclick="guardarUsuario()">Insertar registro</button>
+                <button type="button" id="btn-cancelar" class="btn-secundario oculto" onclick="limpiarFormularioCrud()">Cancelar</button>
+            </div>
+        </div>
+
+        <!-- Tabla Consultar / Actualizar / Borrar -->
+        <div class="barra-tabla">
+            <h3>Registros en la base de datos</h3>
+            <button type="button" class="btn-auto" onclick="consultarUsuarios()">Actualizar lista</button>
+        </div>
+
+        <div class="tabla-contenedor">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Usuario</th>
+                        <th>Contraseña</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-usuarios">
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: #666;">Cargando registros...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="mensaje-crud"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = "https://hypxybgvxvpwfqflijty.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_x6A2XiGzM9F2Qlk9xwBUvA_UK3HoJJz";
+
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const boton = document.getElementById('boton-enviar');
+        const mensaje = document.getElementById('mensaje');
+        const mensajeCrud = document.getElementById('mensaje-crud');
+
+        boton.addEventListener('click', verificar);
+
+        function mostrarMensajeCrud(texto, tipo) {
+            mensajeCrud.textContent = texto;
+            mensajeCrud.className = tipo;
+        }
+
+        // READ (Login + Cargar lista)
+        async function verificar() {
+            const usuario = document.getElementById('usuario').value.trim();
+            const contrasena = document.getElementById('contrasena').value;
+
+            if (!usuario || !contrasena) {
+                mensaje.textContent = "Completa usuario y contraseña";
+                mensaje.className = 'error';
+                return;
+            }
+
+            mensaje.className = 'cargando';
+            mensaje.textContent = 'Verificando...';
+            boton.disabled = true;
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('usuarios')
+                    .select('*')
+                    .eq('usuario', usuario)
+                    .eq('contrasena', contrasena)
+                    .single();
+
+                if (error) {
+                    mensaje.textContent = "Usuario inválido";
+                    mensaje.className = 'error';
+                } else if (data) {
+                    mensaje.style.display = 'none';
+                    document.getElementById('pantalla-login').classList.add('oculto');
+                    document.getElementById('pantalla-bienvenida').classList.remove('oculto');
+                    await consultarUsuarios();
+                }
+            } catch (err) {
+                mensaje.textContent = "Error: " + err.message;
+                mensaje.className = 'error';
+            }
+
+            boton.disabled = false;
+        }
+
+        // READ (Listar todos los registros)
+        async function consultarUsuarios() {
+            const tbody = document.getElementById('tabla-usuarios');
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#666;">Consultando...</td></tr>';
+
+            const { data, error } = await supabaseClient
+                .from('usuarios')
+                .select('*')
+                .order('id', { ascending: true });
+
+            if (error) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#c62828;">Error al consultar</td></tr>';
+                mostrarMensajeCrud("Error al consultar: " + error.message, 'error');
+                return;
+            }
+
+            if (!data || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#666;">No hay registros</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            data.forEach((fila) => {
+                const tr = document.createElement('tr');
+
+                const tdId = document.createElement('td');
+                tdId.textContent = fila.id ?? '';
+
+                const tdUsuario = document.createElement('td');
+                tdUsuario.textContent = fila.usuario ?? '';
+
+                const tdContrasena = document.createElement('td');
+                tdContrasena.textContent = fila.contrasena ?? '';
+
+                const tdAcciones = document.createElement('td');
+                tdAcciones.className = 'celda-acciones';
+
+                const btnEditar = document.createElement('button');
+                btnEditar.type = 'button';
+                btnEditar.className = 'btn-auto btn-editar';
+                btnEditar.textContent = 'Editar';
+                btnEditar.onclick = () => prepararEdicion(fila);
+
+                const btnBorrar = document.createElement('button');
+                btnBorrar.type = 'button';
+                btnBorrar.className = 'btn-auto btn-borrar';
+                btnBorrar.textContent = 'Borrar';
+                btnBorrar.onclick = () => borrarUsuario(fila.id);
+
+                tdAcciones.appendChild(btnEditar);
+                tdAcciones.appendChild(btnBorrar);
+
+                tr.appendChild(tdId);
+                tr.appendChild(tdUsuario);
+                tr.appendChild(tdContrasena);
+                tr.appendChild(tdAcciones);
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        // CREATE / UPDATE según si hay ID en el campo oculto
+        async function guardarUsuario() {
+            const id = document.getElementById('crud-id').value.trim();
+            const usuario = document.getElementById('crud-usuario').value.trim();
+            const contrasena = document.getElementById('crud-contrasena').value.trim();
+            const btnGuardar = document.getElementById('btn-guardar');
+
+            if (!usuario || !contrasena) {
+                mostrarMensajeCrud("Completa usuario y contraseña", 'error');
+                return;
+            }
+
+            btnGuardar.disabled = true;
+
+            try {
+                if (id) {
+                    // UPDATE
+                    const { error } = await supabaseClient
+                        .from('usuarios')
+                        .update({ usuario, contrasena })
+                        .eq('id', id);
+
+                    if (error) throw error;
+                    mostrarMensajeCrud("Registro actualizado correctamente", 'exito');
+                } else {
+                    // INSERT
+                    const { error } = await supabaseClient
+                        .from('usuarios')
+                        .insert([{ usuario, contrasena }]);
+
+                    if (error) throw error;
+                    mostrarMensajeCrud("Registro insertado correctamente", 'exito');
+                }
+
+                limpiarFormularioCrud();
+                await consultarUsuarios();
+            } catch (err) {
+                mostrarMensajeCrud("Error al guardar: " + err.message, 'error');
+            } finally {
+                btnGuardar.disabled = false;
+            }
+        }
+
+        function prepararEdicion(fila) {
+            document.getElementById('crud-id').value = fila.id;
+            document.getElementById('crud-usuario').value = fila.usuario;
+            document.getElementById('crud-contrasena').value = fila.contrasena;
+            document.getElementById('titulo-form').textContent = `Actualizar usuario (ID: ${fila.id})`;
+            document.getElementById('btn-guardar').textContent = 'Actualizar registro';
+            document.getElementById('btn-cancelar').classList.remove('oculto');
+        }
+
+        function limpiarFormularioCrud() {
+            document.getElementById('crud-id').value = '';
+            document.getElementById('crud-usuario').value = '';
+            document.getElementById('crud-contrasena').value = '';
+            document.getElementById('titulo-form').textContent = 'Insertar nuevo usuario';
+            document.getElementById('btn-guardar').textContent = 'Insertar registro';
+            document.getElementById('btn-cancelar').classList.add('oculto');
+        }
+
+        // DELETE
+        async function borrarUsuario(id) {
+            if (!confirm(`¿Seguro que deseas borrar el registro con ID ${id}?`)) {
+                return;
+            }
+
+            try {
+                const { error } = await supabaseClient
+                    .from('usuarios')
+                    .delete()
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                if (document.getElementById('crud-id').value === String(id)) {
+                    limpiarFormularioCrud();
+                }
+
+                mostrarMensajeCrud("Registro borrado correctamente", 'exito');
+                await consultarUsuarios();
+            } catch (err) {
+                mostrarMensajeCrud("Error al borrar: " + err.message, 'error');
+            }
+        }
+
+        function cerrarSesion() {
+            document.getElementById('pantalla-bienvenida').classList.add('oculto');
+            document.getElementById('pantalla-login').classList.remove('oculto');
+            document.getElementById('usuario').value = '';
+            document.getElementById('contrasena').value = '';
+            limpiarFormularioCrud();
+            mensaje.className = '';
+            mensaje.style.display = 'none';
+            mensajeCrud.className = '';
+            mensajeCrud.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
